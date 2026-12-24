@@ -7,3 +7,4 @@ coverage/
 .env*
 !.env.example
 orbit-project-manager.zip
+stash-project-manager.zip

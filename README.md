@@ -1,6 +1,6 @@
-# Orbit — Personal project manager
+# Stash — Personal project manager
 
-A responsive Next.js App Router starter for organizing projects, tasks, code snippets, and learning notes. Everything is stored locally in the current browser.
+A responsive Next.js App Router app for organizing projects, tasks, code snippets, and learning notes. Everything is stored locally in the current browser.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Storage
 
-All data persistence is isolated in `lib/storage.ts`. Replace `loadAppData` and `saveAppData` with database-backed functions (such as Supabase or Prisma) while keeping the UI and data types unchanged. Data currently uses the `orbit-project-manager:v1` localStorage key.
+All data persistence is isolated in `lib/storage.ts`. Replace `loadAppData` and `saveAppData` with database-backed functions (such as Supabase or Prisma) while keeping the UI and data types unchanged. Stash retains the `orbit-project-manager:v1` localStorage key so existing browser data remains available after the rebrand. It also continues to import existing Orbit JSON backups.
 
 ## Included
 

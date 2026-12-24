@@ -71,7 +71,7 @@ export default function DashboardPage() {
       </div>
       <div id="projects" className="section-toolbar project-section-toolbar"><div><h2 className="section-title">Your projects</h2><p className="section-subtitle">A little structure for your big ideas.</p></div>{projects.length > 0 && <Button variant="secondary" onClick={() => setCreating(true)}><Plus size={16} />Add project</Button>}</div>
       {projects.length ? <div className="project-grid">{projects.map((project) => <ProjectCard key={project.id} project={project} tasks={tasks.filter((task) => task.projectId === project.id)} />)}</div> : <EmptyState icon={<FolderKanban size={22} />} title="Start with a project" description="Create a home for the work you want to move forward." action={<Button onClick={() => setCreating(true)}><Plus size={16} />Create your first project</Button>} />}
-      {creating && <Modal title="Create a project" description="Give your project a home in Orbit." onClose={() => setCreating(false)}><ProjectForm onSubmit={createProject} onCancel={() => setCreating(false)} /></Modal>}
+      {creating && <Modal title="Create a project" description="Give your project a home in Stash." onClose={() => setCreating(false)}><ProjectForm onSubmit={createProject} onCancel={() => setCreating(false)} /></Modal>}
     </>
   );
 }

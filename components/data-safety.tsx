@@ -38,7 +38,7 @@ export function DataSafetyPanel() {
   function exportBackup() {
     const data = { projects, tasks, snippets, resources };
     const date = new Date().toISOString().slice(0, 10);
-    downloadFile(createBackup(data), `orbit-backup-${date}.json`, "application/json");
+    downloadFile(createBackup(data), `stash-backup-${date}.json`, "application/json");
     setMessage("Backup downloaded.");
   }
 
@@ -69,18 +69,18 @@ export function DataSafetyPanel() {
       setMessage("No recovered data copy is available.");
       return;
     }
-    downloadFile(recovered, "orbit-recovered-data.txt", "text/plain");
+    downloadFile(recovered, "stash-recovered-data.txt", "text/plain");
     setMessage("Recovered data copy downloaded.");
   }
 
   return (
     <div className="settings-stack">
       <section className="settings-panel">
-        <div className="settings-panel-heading"><span className="settings-icon"><Download size={18} /></span><div><h2>Backup and restore</h2><p>Export your Orbit data or merge a backup into this browser.</p></div></div>
+        <div className="settings-panel-heading"><span className="settings-icon"><Download size={18} /></span><div><h2>Backup and restore</h2><p>Export your Stash data or merge a backup into this browser.</p></div></div>
         <div className="settings-actions">
           <Button onClick={exportBackup}><Download size={16} />Export JSON backup</Button>
           <Button variant="secondary" onClick={() => fileInput.current?.click()}><FileUp size={16} />Import and merge backup</Button>
-          <input ref={fileInput} className="sr-only" type="file" accept=".json,application/json" aria-label="Choose Orbit backup file" onChange={importBackup} />
+          <input ref={fileInput} className="sr-only" type="file" accept=".json,application/json" aria-label="Choose Stash backup file" onChange={importBackup} />
         </div>
         <p className="settings-hint">Backups include projects, tasks, notes, snippets, and libraries/references. When IDs conflict, existing browser records are kept.</p>
         {message && <p className="settings-message" role="status">{message}</p>}
@@ -92,7 +92,7 @@ export function DataSafetyPanel() {
       </section>
 
       {hasRecoveryCopy && <section className="settings-panel settings-recovery">
-        <div className="settings-panel-heading"><span className="settings-icon settings-icon-warning"><AlertTriangle size={18} /></span><div><h2>Recovered data copy</h2><p>Orbit preserved the previous unreadable local data before recovering.</p></div></div>
+        <div className="settings-panel-heading"><span className="settings-icon settings-icon-warning"><AlertTriangle size={18} /></span><div><h2>Recovered data copy</h2><p>Stash preserved the previous unreadable local data before recovering.</p></div></div>
         <Button variant="secondary" onClick={downloadRecoveryCopy}><Download size={16} />Download recovered copy</Button>
       </section>}
 

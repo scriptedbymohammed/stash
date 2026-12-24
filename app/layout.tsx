@@ -5,7 +5,7 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import { AppShell } from "@/components/app-shell";
 
 export const metadata: Metadata = {
-  title: "Orbit — Personal project manager",
+  title: "Stash — Personal project manager",
   description: "A calm workspace for your projects, tasks, and things you learn."
 };
 
