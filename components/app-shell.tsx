@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Archive, BookOpen, CheckSquare, Database, LayoutDashboard, Library, Moon, Plus, Settings2, Sun } from "lucide-react";
+import { BookOpen, CheckSquare, Database, LayoutDashboard, Library, Moon, Plus, Settings2, Sun } from "lucide-react";
 import { useAppData } from "@/hooks/use-app-data";
 import { useTheme } from "@/hooks/use-theme";
 import { Button, Modal } from "@/components/ui";
@@ -113,7 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <div className="app-shell">
         <aside className="sidebar">
-          <Link href="/" className="brand"><span className="brand-icon"><Archive size={19} /></span><span>Stash<span className="brand-dot">.</span></span></Link>
+          <Link href="/" className="brand"><Image className="brand-icon" src="/imgs/stash-icon.png" width={31} height={31} alt="" priority /><span>Stash<span className="brand-dot">.</span></span></Link>
           <nav className="side-nav">{nav}</nav>
           <div className="sidebar-footer">
             <button type="button" className="theme-toggle" onClick={toggleTheme}>{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}<span>{theme === "dark" ? "Light mode" : "Dark mode"}</span></button>
@@ -122,7 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
         <div className="main-column">
           <header className="mobile-header">
-            <Link href="/" className="brand"><span className="brand-icon"><Archive size={18} /></span><span>Stash<span className="brand-dot">.</span></span></Link>
+            <Link href="/" className="brand"><Image className="brand-icon" src="/imgs/stash-icon.png" width={27} height={27} alt="" priority /><span>Stash<span className="brand-dot">.</span></span></Link>
             <button type="button" className="mobile-theme" onClick={toggleTheme} aria-label="Toggle color theme">{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
           </header>
           <main className="main-content">

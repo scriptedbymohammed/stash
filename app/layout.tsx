@@ -6,7 +6,11 @@ import { AppShell } from "@/components/app-shell";
 
 export const metadata: Metadata = {
   title: "Stash — Personal project manager",
-  description: "A calm workspace for your projects, tasks, and things you learn."
+  description: "A calm workspace for your projects, tasks, and things you learn.",
+  icons: {
+    icon: "/imgs/stash.ico",
+    apple: "/imgs/stash-icon.png"
+  }
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
