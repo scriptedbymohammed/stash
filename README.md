@@ -21,5 +21,6 @@ All data persistence is isolated in `lib/storage.ts`. Replace `loadAppData` and 
 - Project task list and board views, filters, sorting, quick-add, checklists, due dates, priorities, and tags
 - Project and standalone code snippets with syntax highlighting, copy action, explanations, tags, and source URLs
 - Global searchable notes library with project, language, and tag filters
+- Libraries and reference catalog for tracking packages, versions, links, notes, and project associations; one resource can be reused across multiple projects
 - Light/dark theme toggle (system preference by default)
 - Responsive desktop sidebar and mobile navigation

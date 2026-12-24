@@ -9,7 +9,7 @@ import {
   useMemo,
   useSyncExternalStore
 } from "react";
-import { AppData, Project, Snippet, Task } from "@/types";
+import { AppData, Project, ProjectResource, Snippet, Task } from "@/types";
 import {
   getAppDataSnapshot,
   getServerAppDataSnapshot,
@@ -27,7 +27,10 @@ type Action =
   | { type: "task/delete"; id: string }
   | { type: "snippet/add"; snippet: Snippet }
   | { type: "snippet/update"; snippet: Snippet }
-  | { type: "snippet/delete"; id: string };
+  | { type: "snippet/delete"; id: string }
+  | { type: "resource/add"; resource: ProjectResource }
+  | { type: "resource/update"; resource: ProjectResource }
+  | { type: "resource/delete"; id: string };
 
 function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
@@ -47,7 +50,11 @@ function reducer(state: AppData, action: Action): AppData {
         ...state,
         projects: state.projects.filter((item) => item.id !== action.id),
         tasks: state.tasks.filter((item) => item.projectId !== action.id),
-        snippets: state.snippets.filter((item) => item.projectId !== action.id)
+        snippets: state.snippets.filter((item) => item.projectId !== action.id),
+        resources: state.resources.map((item) => ({
+          ...item,
+          projectIds: item.projectIds.filter((projectId) => projectId !== action.id)
+        }))
       };
     case "task/add":
       return { ...state, tasks: [action.task, ...state.tasks] };
@@ -59,7 +66,11 @@ function reducer(state: AppData, action: Action): AppData {
         )
       };
     case "task/delete":
-      return { ...state, tasks: state.tasks.filter((item) => item.id !== action.id) };
+      return {
+        ...state,
+        tasks: state.tasks.filter((item) => item.id !== action.id)
+          .map((item) => ({ ...item, dependsOn: item.dependsOn.filter((id) => id !== action.id) }))
+      };
     case "snippet/add":
       return { ...state, snippets: [action.snippet, ...state.snippets] };
     case "snippet/update":
@@ -73,6 +84,20 @@ function reducer(state: AppData, action: Action): AppData {
       return {
         ...state,
         snippets: state.snippets.filter((item) => item.id !== action.id)
+      };
+    case "resource/add":
+      return { ...state, resources: [action.resource, ...state.resources] };
+    case "resource/update":
+      return {
+        ...state,
+        resources: state.resources.map((item) =>
+          item.id === action.resource.id ? action.resource : item
+        )
+      };
+    case "resource/delete":
+      return {
+        ...state,
+        resources: state.resources.filter((item) => item.id !== action.id)
       };
   }
 }
