@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import type { ProjectImportDraft } from "../types/project-import.ts";
-import { extractProjectImport, type AIProviderConfig } from "../lib/project-import-ai.ts";
+import {
+  AIProviderRequestError,
+  extractProjectImport,
+  type AIProviderConfig
+} from "../lib/project-import-ai.ts";
 import { ProjectImportValidationError, validateProjectImport } from "../lib/project-import-contract.ts";
 import { createImportedProjectData, undoImportedProjectData } from "../lib/import-project-data.ts";
 import { findDuplicateProjectName } from "../lib/project-import-duplicates.ts";
@@ -290,6 +294,19 @@ test("retries once with validation feedback when the model returns invalid JSON"
   assert.equal(requestBodies.length, 2);
   const messages = requestBodies[1].messages as Array<{ content: string }>;
   assert.match(messages[1].content, /failed validation/);
+});
+
+test("preserves the provider's payment-required status without exposing its response body", async () => {
+  const fetcher: typeof fetch = async () =>
+    Response.json({ error: { message: "provider billing details" } }, { status: 402 });
+
+  await assert.rejects(
+    extractProjectImport("# Example brief", config, fetcher),
+    (error: unknown) =>
+      error instanceof AIProviderRequestError &&
+      error.statusCode === 402 &&
+      error.message === "The AI provider requires active billing or available credits."
+  );
 });
 
 test("sends the real Mudabbir brief and validates the expected import totals", async () => {

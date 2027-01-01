@@ -81,7 +81,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ draft }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AIProviderConfigurationError) return errorResponse(error.message, 503);
-    if (error instanceof AIProviderRequestError) return errorResponse(error.message, 502);
+    if (error instanceof AIProviderRequestError) return errorResponse(error.message, error.statusCode);
     if (error instanceof ProjectImportValidationError) return errorResponse(error.message, 422);
     console.error("Markdown project import failed due to an unexpected error.");
     return errorResponse("The project draft could not be generated. Please try again.", 500);

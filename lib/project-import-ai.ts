@@ -22,9 +22,15 @@ export class AIProviderConfigurationError extends Error {
 }
 
 export class AIProviderRequestError extends Error {
-  constructor(message: string) {
+  readonly statusCode: 402 | 429 | 502;
+
+  constructor(
+    message: string,
+    statusCode: 402 | 429 | 502 = 502
+  ) {
     super(message);
     this.name = "AIProviderRequestError";
+    this.statusCode = statusCode;
   }
 }
 
@@ -138,8 +144,17 @@ async function requestModel(
     if (response.status === 401 || response.status === 403) {
       throw new AIProviderRequestError("The AI provider rejected the configured API key.");
     }
+    if (response.status === 402) {
+      throw new AIProviderRequestError(
+        "The AI provider requires active billing or available credits.",
+        402
+      );
+    }
     if (response.status === 429) {
-      throw new AIProviderRequestError("The AI provider rate limit was reached. Please try again later.");
+      throw new AIProviderRequestError(
+        "The AI provider rate limit was reached. Please try again later.",
+        429
+      );
     }
     throw new AIProviderRequestError(`The AI provider returned an error (${response.status}). Check the provider settings and try again.`);
   }
