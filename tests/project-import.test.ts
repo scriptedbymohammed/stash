@@ -309,6 +309,20 @@ test("preserves the provider's payment-required status without exposing its resp
   );
 });
 
+test("reports provider request timeouts as gateway timeouts", async () => {
+  const fetcher: typeof fetch = async () => {
+    throw new DOMException("The request timed out.", "TimeoutError");
+  };
+
+  await assert.rejects(
+    extractProjectImport("# Example brief", config, fetcher),
+    (error: unknown) =>
+      error instanceof AIProviderRequestError &&
+      error.statusCode === 504 &&
+      error.message === "The AI provider took too long to respond. Please try again."
+  );
+});
+
 test("sends the real Mudabbir brief and validates the expected import totals", async () => {
   const taskData = [
     ["Project Setup", "high", 1, "2027-01-02", 5],

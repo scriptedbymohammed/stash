@@ -22,11 +22,11 @@ export class AIProviderConfigurationError extends Error {
 }
 
 export class AIProviderRequestError extends Error {
-  readonly statusCode: 402 | 429 | 502;
+  readonly statusCode: 402 | 429 | 502 | 504;
 
   constructor(
     message: string,
-    statusCode: 402 | 429 | 502 = 502
+    statusCode: 402 | 429 | 502 | 504 = 502
   ) {
     super(message);
     this.name = "AIProviderRequestError";
@@ -129,7 +129,10 @@ async function requestModel(
     });
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError") {
-      throw new AIProviderRequestError("The AI provider took too long to respond. Please try again.");
+      throw new AIProviderRequestError(
+        "The AI provider took too long to respond. Please try again.",
+        504
+      );
     }
     throw new AIProviderRequestError("Could not reach the AI provider. Check the server URL and try again.");
   }

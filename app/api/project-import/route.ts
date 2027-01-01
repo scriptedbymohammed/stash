@@ -11,6 +11,7 @@ import {
 import { ProjectImportValidationError } from "@/lib/project-import-contract";
 
 export const runtime = "nodejs";
+export const maxDuration = 70;
 
 const maximumFileBytes = 200 * 1024;
 
