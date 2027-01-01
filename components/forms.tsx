@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { Check, Plus, Trash2, X } from "lucide-react";
-import { ChecklistItem, Priority, Project, ProjectResource, ProjectResourceKind, RecurrenceFrequency, Snippet, SnippetCodeBlock, Task, TaskStatus, TaskRecurrence } from "@/types";
+import { ChecklistItem, Priority, Project, ProjectFormValues, ProjectResource, ProjectResourceKind, RecurrenceFrequency, Snippet, SnippetCodeBlock, Task, TaskStatus, TaskRecurrence } from "@/types";
 import { Button, Input, Textarea } from "@/components/ui";
 import { detectSnippetLanguage } from "@/lib/snippet-language";
 
@@ -27,23 +27,36 @@ export function ProjectForm({
   onCancel
 }: {
   initial?: Project;
-  onSubmit: (values: Pick<Project, "name" | "description" | "color">) => void;
+  onSubmit: (values: ProjectFormValues) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [color, setColor] = useState(initial?.color ?? colors[0]);
+  const [dueDate, setDueDate] = useState(initial?.dueDate ?? "");
+  const [githubUrl, setGithubUrl] = useState(initial?.githubUrl ?? "");
+  const [liveDemoUrl, setLiveDemoUrl] = useState(initial?.liveDemoUrl ?? "");
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
-    onSubmit({ name: name.trim(), description: description.trim(), color });
+    onSubmit({
+      name: name.trim(),
+      description: description.trim(),
+      color,
+      dueDate,
+      githubUrl: githubUrl.trim(),
+      liveDemoUrl: liveDemoUrl.trim()
+    });
   }
 
   return (
     <form className="form-stack" onSubmit={submit}>
       <label className="form-label">Project name<Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Portfolio refresh" /></label>
       <label className="form-label">Description<Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What are you building?" rows={3} /></label>
+      <label className="form-label">GitHub URL<Input type="url" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="https://github.com/you/project" /></label>
+      <label className="form-label">Live demo URL<Input type="url" value={liveDemoUrl} onChange={(e) => setLiveDemoUrl(e.target.value)} placeholder="https://your-project.example" /></label>
+      <label className="form-label">Deadline<Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></label>
       <div className="form-label">Color <div className="color-options">
         {colors.map((option) => (
           <button key={option} type="button" className={`color-choice ${color === option ? "selected" : ""}`} style={{ backgroundColor: option }} aria-label={`Choose ${option}`} onClick={() => setColor(option)}>

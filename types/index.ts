@@ -19,9 +19,18 @@ export interface Project {
   name: string;
   description: string;
   color: string;
+  githubUrl?: string;
+  liveDemoUrl?: string;
+  dueDate?: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export type ProjectFormValues = Pick<Project, "name" | "description" | "color"> & {
+  dueDate: string;
+  githubUrl: string;
+  liveDemoUrl: string;
+};
 
 export interface ChecklistItem {
   id: string;

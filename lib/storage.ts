@@ -1,10 +1,12 @@
 import { AppData, EMPTY_APP_DATA } from "@/types";
+import type { ImportReceipt } from "@/types/import-receipt";
 
 const STORAGE_KEY = "orbit-project-manager:v1";
 const RECOVERY_PREFIX = `${STORAGE_KEY}:recovery:`;
 let snapshot: AppData = EMPTY_APP_DATA;
 let loaded = false;
 let recoveryNotice: string | null = null;
+let lastImportReceipt: ImportReceipt | null = null;
 const listeners = new Set<() => void>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -13,6 +15,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isString(value: unknown): value is string {
   return typeof value === "string";
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString);
 }
 
 function isDateValue(value: unknown): boolean {
@@ -37,6 +43,25 @@ function hasUniqueIds(items: unknown[]): boolean {
   return ids.every((id) => isString(id) && id.length > 0) && new Set(ids).size === ids.length;
 }
 
+function parseImportReceipt(value: unknown): ImportReceipt | null {
+  if (!isRecord(value) || !isString(value.projectId) || !value.projectId ||
+      !isString(value.projectName) || !value.projectName || !isString(value.importedAt) ||
+      !isStringArray(value.taskIds) || !value.taskIds.every(Boolean) ||
+      !isStringArray(value.snippetIds) || !value.snippetIds.every(Boolean) ||
+      !isStringArray(value.resourceIds) || !value.resourceIds.every(Boolean) ||
+      !hasUniqueIds(value.taskIds.map((id) => ({ id }))) ||
+      !hasUniqueIds(value.snippetIds.map((id) => ({ id }))) ||
+      !hasUniqueIds(value.resourceIds.map((id) => ({ id })))) return null;
+  return {
+    projectId: value.projectId,
+    projectName: value.projectName,
+    taskIds: value.taskIds,
+    snippetIds: value.snippetIds,
+    resourceIds: value.resourceIds,
+    importedAt: value.importedAt
+  };
+}
+
 export function normalizeAppData(value: unknown): AppData {
   if (!isRecord(value) || !Array.isArray(value.projects) || !Array.isArray(value.tasks) || !Array.isArray(value.snippets) ||
       (value.resources !== undefined && !Array.isArray(value.resources))) {
@@ -45,7 +70,11 @@ export function normalizeAppData(value: unknown): AppData {
 
   const projects = value.projects;
   if (!projects.every((item) => isRecord(item) && isString(item.id) && isString(item.name) &&
-      isString(item.description) && isString(item.color) && isString(item.createdAt) && isString(item.updatedAt)) ||
+      isString(item.description) && isString(item.color) &&
+      (item.githubUrl === undefined || (isString(item.githubUrl) && (!item.githubUrl || isHttpUrl(item.githubUrl)))) &&
+      (item.liveDemoUrl === undefined || (isString(item.liveDemoUrl) && (!item.liveDemoUrl || isHttpUrl(item.liveDemoUrl)))) &&
+      (item.dueDate === undefined || isDateValue(item.dueDate)) &&
+      isString(item.createdAt) && isString(item.updatedAt)) ||
       !hasUniqueIds(projects)) {
     throw new Error("Saved project data contains an invalid project.");
   }
@@ -142,7 +171,14 @@ export function normalizeAppData(value: unknown): AppData {
   }
 
   return {
-    projects: projects as AppData["projects"],
+    projects: projects.map((item) => {
+      const project = item as Record<string, unknown>;
+      return {
+        ...project,
+        githubUrl: isString(project.githubUrl) ? project.githubUrl : "",
+        liveDemoUrl: isString(project.liveDemoUrl) ? project.liveDemoUrl : ""
+      };
+    }) as AppData["projects"],
     tasks: normalizedTasks as AppData["tasks"],
     snippets: normalizedSnippets as AppData["snippets"],
     resources: resources as AppData["resources"]
@@ -151,17 +187,29 @@ export function normalizeAppData(value: unknown): AppData {
 
 function readStorage(): AppData {
   const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) return EMPTY_APP_DATA;
+  if (!raw) {
+    lastImportReceipt = null;
+    return EMPTY_APP_DATA;
+  }
 
   try {
     const parsed: unknown = JSON.parse(raw);
     const data = normalizeAppData(parsed);
-    recoveryNotice = findRecoveryKey() ? "Some saved data was invalid and has been recovered to an empty workspace. The original data copy is available in Data & backups." : null;
+    const storedReceipt = isRecord(parsed) ? parsed.__stashLastImport : undefined;
+    lastImportReceipt = storedReceipt === undefined || storedReceipt === null
+      ? null
+      : parseImportReceipt(storedReceipt);
+    recoveryNotice = findRecoveryKey()
+      ? "Some saved data was invalid and has been recovered to an empty workspace. The original data copy is available in Data & backups."
+      : storedReceipt !== undefined && storedReceipt !== null && !lastImportReceipt
+        ? "The last-import undo record is invalid. Your saved project data is unchanged."
+        : null;
     return data;
   } catch {
     const recoveryKey = `${RECOVERY_PREFIX}${Date.now()}`;
     window.localStorage.setItem(recoveryKey, raw);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(EMPTY_APP_DATA));
+    lastImportReceipt = null;
     recoveryNotice = "Some saved data was invalid and has been recovered to an empty workspace. The original data copy is available in Data & backups.";
     return EMPTY_APP_DATA;
   }
@@ -196,6 +244,12 @@ export function getAppDataSnapshot(): AppData {
   return snapshot;
 }
 
+export function getLastImportReceiptSnapshot(): ImportReceipt | null {
+  if (typeof window === "undefined") return null;
+  getAppDataSnapshot();
+  return lastImportReceipt;
+}
+
 export function getServerAppDataSnapshot(): AppData {
   return EMPTY_APP_DATA;
 }
@@ -207,11 +261,20 @@ export function subscribeToAppData(listener: () => void): () => void {
   };
 }
 
-export function updateAppData(update: (current: AppData) => AppData): void {
+export function updateAppData(
+  update: (current: AppData) => AppData,
+  receipt?: ImportReceipt | null
+): void {
   const next = update(getAppDataSnapshot());
-  if (next === snapshot) return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  const nextReceipt = receipt === undefined ? lastImportReceipt : receipt;
+  const retainedReceipt = nextReceipt && next.projects.some((project) => project.id === nextReceipt.projectId)
+    ? nextReceipt
+    : null;
+  if (next === snapshot && retainedReceipt === lastImportReceipt) return;
+  const storedData = retainedReceipt ? { ...next, __stashLastImport: retainedReceipt } : next;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(storedData));
   snapshot = next;
+  lastImportReceipt = retainedReceipt;
   loaded = true;
   listeners.forEach((listener) => listener());
 }
@@ -245,6 +308,7 @@ export function clearAppData(): void {
     .filter((key) => key === STORAGE_KEY || key.startsWith(RECOVERY_PREFIX))
     .forEach((key) => window.localStorage.removeItem(key));
   recoveryNotice = null;
+  lastImportReceipt = null;
   snapshot = { projects: [], tasks: [], snippets: [], resources: [] };
   loaded = true;
   listeners.forEach((listener) => listener());

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BookOpen, CheckSquare, Database, LayoutDashboard, Library, Moon, Plus, Settings2, Sun } from "lucide-react";
 import { useAppData } from "@/hooks/use-app-data";
 import { useTheme } from "@/hooks/use-theme";
 import { Button, Modal } from "@/components/ui";
 import { ProjectForm, SnippetForm, TaskForm } from "@/components/forms";
-import { Project, Snippet, Task } from "@/types";
+import { ProjectFormValues, Snippet, Task } from "@/types";
 import { getStorageRecoveryNotice, subscribeToAppData } from "@/lib/storage";
 
 type QuickCreateKind = "choose" | "task" | "project" | "snippet" | null;
@@ -24,11 +24,13 @@ function makeId(): string {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { projects, tasks, dispatch } = useAppData();
+  const router = useRouter();
+  const { projects, tasks, dispatch, lastImport } = useAppData();
   const { theme, toggleTheme } = useTheme();
   const [showNewProject, setShowNewProject] = useState(false);
   const [quickCreate, setQuickCreate] = useState<QuickCreateKind>(null);
   const [projectsAnchor, setProjectsAnchor] = useState(false);
+  const [undoError, setUndoError] = useState("");
   const recoveryNotice = useSyncExternalStore(subscribeToAppData, getStorageRecoveryNotice, getServerRecoveryNotice);
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("hashchange", updateAnchor);
   }, [pathname]);
 
-  function createProject(values: Pick<Project, "name" | "description" | "color">) {
+  function createProject(values: ProjectFormValues) {
     const now = new Date().toISOString();
     dispatch({ type: "project/add", project: { ...values, id: makeId(), createdAt: now, updatedAt: now } });
     setShowNewProject(false);
@@ -88,6 +90,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const now = new Date().toISOString();
     dispatch({ type: "snippet/add", snippet: { ...values, id: makeId(), createdAt: now, updatedAt: now } });
     setQuickCreate(null);
+  }
+
+  function undoLastImport() {
+    if (!lastImport) return;
+    try {
+      dispatch({ type: "import/undo", receipt: lastImport });
+      setUndoError("");
+      if (pathname === `/projects/${lastImport.projectId}`) router.push("/");
+    } catch (error) {
+      setUndoError(error instanceof Error ? error.message : "The imported project could not be undone.");
+    }
   }
 
   const nav = (
@@ -128,6 +141,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </header>
           <main className="main-content">
             {recoveryNotice && <div className="storage-warning" role="status">{recoveryNotice} <Link href="/settings">Open Data & backups</Link></div>}
+            {lastImport && <div className="import-undo-banner" role="status">
+              <div><strong>Imported “{lastImport.projectName}”</strong><span>You can still undo this import.</span>
+                {undoError && <span className="import-undo-error" role="alert">{undoError}</span>}
+              </div>
+              <div className="import-undo-actions">
+                <Link className="button button-secondary button-sm" href={`/projects/${lastImport.projectId}`}>Open project</Link>
+                <Button variant="secondary" size="sm" onClick={undoLastImport}>Undo import</Button>
+              </div>
+            </div>}
             {children}
           </main>
           <nav className="mobile-bottom-nav" aria-label="Main navigation">

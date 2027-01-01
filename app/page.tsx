@@ -1,22 +1,40 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, CheckCircle2, CircleAlert, Clock3, FolderKanban, Plus, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CalendarDays, CheckCircle2, CircleAlert, Clock3, FileUp, FolderKanban, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useAppData } from "@/hooks/use-app-data";
-import { Project } from "@/types";
+import { ProjectFormValues } from "@/types";
+import { ProjectImportDraft } from "@/types/project-import";
+import { createImportedProjectData } from "@/lib/import-project-data";
 import { ProjectCard } from "@/components/project-card";
 import { ProjectForm } from "@/components/forms";
+import { MarkdownProjectImport } from "@/components/markdown-project-import";
 import { Button, EmptyState, Modal } from "@/components/ui";
 
 export default function DashboardPage() {
   const { projects, tasks, dispatch } = useAppData();
+  const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
 
-  function createProject(values: Pick<Project, "name" | "description" | "color">) {
+  function createProject(values: ProjectFormValues) {
     const now = new Date().toISOString();
     dispatch({ type: "project/add", project: { ...values, id: crypto.randomUUID(), createdAt: now, updatedAt: now } });
     setCreating(false);
+  }
+
+  function importProject(draft: ProjectImportDraft) {
+    const { data, receipt } = createImportedProjectData(draft);
+
+    dispatch({
+      type: "import/append",
+      data,
+      receipt
+    });
+    setImporting(false);
+    router.push(`/projects/${receipt.projectId}`);
   }
 
   const totalTasks = tasks.length;
@@ -39,7 +57,10 @@ export default function DashboardPage() {
     <>
       <div className="page-heading dashboard-heading">
         <div><div className="eyebrow"><Sparkles size={14} /> YOUR WORKSPACE</div><h1>Good things take <span>focus.</span></h1><p>Keep your projects moving, one step at a time.</p></div>
-        <Button onClick={() => setCreating(true)}><Plus size={17} />New project</Button>
+        <div className="dashboard-heading-actions">
+          <Button variant="secondary" onClick={() => setImporting(true)}><FileUp size={16} />Import Markdown</Button>
+          <Button onClick={() => setCreating(true)}><Plus size={17} />New project</Button>
+        </div>
       </div>
       <div className="overview-strip dashboard-overview">
         <div className="overview-stat"><span className="overview-icon"><FolderKanban size={18} /></span><div><strong>{projects.length}</strong><span>Projects</span></div></div>
@@ -72,6 +93,11 @@ export default function DashboardPage() {
       <div id="projects" className="section-toolbar project-section-toolbar"><div><h2 className="section-title">Your projects</h2><p className="section-subtitle">A little structure for your big ideas.</p></div>{projects.length > 0 && <Button variant="secondary" onClick={() => setCreating(true)}><Plus size={16} />Add project</Button>}</div>
       {projects.length ? <div className="project-grid">{projects.map((project) => <ProjectCard key={project.id} project={project} tasks={tasks.filter((task) => task.projectId === project.id)} />)}</div> : <EmptyState icon={<FolderKanban size={22} />} title="Start with a project" description="Create a home for the work you want to move forward." action={<Button onClick={() => setCreating(true)}><Plus size={16} />Create your first project</Button>} />}
       {creating && <Modal title="Create a project" description="Give your project a home in Stash." onClose={() => setCreating(false)}><ProjectForm onSubmit={createProject} onCancel={() => setCreating(false)} /></Modal>}
+      {importing && <MarkdownProjectImport
+        existingProjectNames={projects.map((project) => project.name)}
+        onImport={importProject}
+        onClose={() => setImporting(false)}
+      />}
     </>
   );
 }

@@ -5,9 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, CheckSquare, Library, Pencil, Trash2 } from "lucide-react";
 import { useAppData } from "@/hooks/use-app-data";
-import { Project } from "@/types";
+import { ProjectFormValues } from "@/types";
 import { Button, ConfirmDialog, Modal } from "@/components/ui";
 import { ProjectForm } from "@/components/forms";
+import { ProjectLinks } from "@/components/project-links";
 import { TaskManager } from "@/components/task-manager";
 import { SnippetManager } from "@/components/snippet-manager";
 import { ResourceManager } from "@/components/resource-manager";
@@ -31,7 +32,7 @@ export default function ProjectPage() {
   const snippetCount = snippets.filter((snippet) => snippet.projectId === currentProject.id).length;
   const resourceCount = resources.filter((resource) => resource.projectIds.includes(currentProject.id)).length;
 
-  function updateProject(values: Pick<Project, "name" | "description" | "color">) {
+  function updateProject(values: ProjectFormValues) {
     dispatch({ type: "project/update", project: { ...currentProject, ...values, updatedAt: new Date().toISOString() } });
     setEditing(false);
   }
@@ -44,11 +45,11 @@ export default function ProjectPage() {
     <>
       <Link href="/" className="back-link"><ArrowLeft size={16} />All projects</Link>
       <div className="project-header">
-        <div className="project-header-main"><span className="project-mark project-mark-large" style={{ backgroundColor: currentProject.color }}><CheckSquare size={22} /></span><div><div className="eyebrow">PROJECT SPACE</div><h1>{currentProject.name}</h1><p>{currentProject.description || "Your ideas, organized and moving forward."}</p></div></div>
+        <div className="project-header-main"><span className="project-mark project-mark-large" style={{ backgroundColor: currentProject.color }}><CheckSquare size={22} /></span><div><div className="eyebrow">PROJECT SPACE</div><h1>{currentProject.name}</h1><p>{currentProject.description || "Your ideas, organized and moving forward."}</p><ProjectLinks project={currentProject} /></div></div>
         <div className="project-header-actions"><Button variant="secondary" onClick={() => setEditing(true)}><Pencil size={15} />Edit</Button><Button variant="ghost" className="icon-button" title="Delete project" aria-label={`Delete project: ${currentProject.name}`} onClick={() => setConfirmingDelete(true)}><Trash2 size={17} /></Button></div>
       </div>
       <div className="project-summary">
-        <span>{projectTasks.length} {projectTasks.length === 1 ? "task" : "tasks"}</span><span className="summary-separator" /><span>{doneCount} completed</span><span className="summary-separator" /><span>{snippetCount} {snippetCount === 1 ? "snippet" : "snippets"}</span><span className="summary-separator" /><span>{resourceCount} {resourceCount === 1 ? "resource" : "resources"}</span>
+        <span>{projectTasks.length} {projectTasks.length === 1 ? "task" : "tasks"}</span><span className="summary-separator" /><span>{doneCount} completed</span>{currentProject.dueDate && <><span className="summary-separator" /><span>Due {new Date(`${currentProject.dueDate}T00:00:00`).toLocaleDateString()}</span></>}<span className="summary-separator" /><span>{snippetCount} {snippetCount === 1 ? "snippet" : "snippets"}</span><span className="summary-separator" /><span>{resourceCount} {resourceCount === 1 ? "resource" : "resources"}</span>
       </div>
       <div className="project-tabs" role="tablist" aria-label="Project sections">
         <button role="tab" aria-selected={tab === "tasks"} className={tab === "tasks" ? "active" : ""} onClick={() => setTab("tasks")}><CheckSquare size={16} />Tasks <span>{projectTasks.length}</span></button>

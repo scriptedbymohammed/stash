@@ -12,14 +12,19 @@ import {
 import { AppData, Project, ProjectResource, Snippet, Task } from "@/types";
 import {
   getAppDataSnapshot,
+  getLastImportReceiptSnapshot,
   getServerAppDataSnapshot,
   subscribeToAppData,
   updateAppData
 } from "@/lib/storage";
+import { undoImportedProjectData } from "@/lib/import-project-data";
+import type { ImportReceipt } from "@/types/import-receipt";
 
 type Action =
   | { type: "load"; data: AppData }
   | { type: "project/add"; project: Project }
+  | { type: "import/append"; data: AppData; receipt: ImportReceipt }
+  | { type: "import/undo"; receipt: ImportReceipt }
   | { type: "project/update"; project: Project }
   | { type: "project/delete"; id: string }
   | { type: "task/add"; task: Task }
@@ -38,6 +43,15 @@ function reducer(state: AppData, action: Action): AppData {
       return action.data;
     case "project/add":
       return { ...state, projects: [action.project, ...state.projects] };
+    case "import/append":
+      return {
+        projects: [...action.data.projects, ...state.projects],
+        tasks: [...action.data.tasks, ...state.tasks],
+        snippets: [...action.data.snippets, ...state.snippets],
+        resources: [...action.data.resources, ...state.resources]
+      };
+    case "import/undo":
+      return undoImportedProjectData(state, action.receipt);
     case "project/update":
       return {
         ...state,
@@ -104,6 +118,7 @@ function reducer(state: AppData, action: Action): AppData {
 
 interface AppDataContextValue extends AppData {
   dispatch: Dispatch<Action>;
+  lastImport: ImportReceipt | null;
 }
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
@@ -114,11 +129,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     getAppDataSnapshot,
     getServerAppDataSnapshot
   );
+  const lastImport = useSyncExternalStore(
+    subscribeToAppData,
+    getLastImportReceiptSnapshot,
+    () => null
+  );
   const dispatch = useCallback<Dispatch<Action>>(
-    (action) => updateAppData((current) => reducer(current, action)),
+    (action) => updateAppData(
+      (current) => reducer(current, action),
+      action.type === "import/append" ? action.receipt :
+        action.type === "import/undo" ? null : undefined
+    ),
     []
   );
-  const value = useMemo(() => ({ ...data, dispatch }), [data, dispatch]);
+  const value = useMemo(() => ({ ...data, dispatch, lastImport }), [data, dispatch, lastImport]);
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }
 
